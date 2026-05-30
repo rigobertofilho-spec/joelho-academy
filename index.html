@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "Joelho Academy",
+  "schemaVersion": 1,
+  "description": "Painel semanal de estudos de ortopedia do joelho R2→R4. Currículo de 48 semanas (básico→avançado), artigos do PubMed com resumos em PT-BR, mapa curricular completo e progresso. Atualizado toda domingo pelo scheduler."
+}
+</script>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Joelho Academy | R2 → R4</title>
+<style>
+:root {
+  color-scheme: light;
+  --azul: #1a3a5c;
+  --azul-c: #2563eb;
+  --verde: #16a34a;
+  --laranja: #d97706;
+  --vermelho: #dc2626;
+  --cinza: #6b7280;
+  --fundo: #f8fafc;
+  --card: #ffffff;
+  --borda: #e2e8f0;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--fundo); color: #1e293b; }
+
+.header {
+  background: linear-gradient(135deg, #1a3a5c 0%, #2563eb 100%);
+  color: white; padding: 20px 28px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+}
+.header h1 { font-size: 20px; font-weight: 700; }
+.header .sub { font-size: 12px; opacity: 0.75; margin-top: 3px; }
+.badge-wk { background: rgba(255,255,255,0.18); border-radius: 20px; padding: 5px 14px; font-size: 13px; font-weight: 600; }
+
+.main { max-width: 880px; margin: 0 auto; padding: 20px 14px 40px; }
+
+.card { background: var(--card); border-radius: 12px; border: 1px solid var(--borda); padding: 20px 22px; margin-bottom: 18px; }
+
+/* Progress */
+.prog-bar-bg { background: #e2e8f0; border-radius: 99px; height: 9px; overflow: hidden; margin-top: 10px; }
+.prog-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #16a34a, #2563eb); transition: width 0.6s; }
+.prog-meta { display: flex; justify-content: space-between; margin-top: 7px; font-size: 12px; color: var(--cinza); }
+.section-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--cinza); font-weight: 700; margin-bottom: 10px; }
+
+.phase-pills { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.pill { padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; border: 1.5px solid; }
+.pill.basico { color: var(--verde); border-color: var(--verde); }
+.pill.inter { color: var(--laranja); border-color: var(--laranja); }
+.pill.avanc { color: var(--vermelho); border-color: var(--vermelho); }
+
+/* Week card */
+.week-card { border-left: 4px solid var(--azul-c); }
+.week-card h2 { font-size: 17px; font-weight: 700; color: #0f172a; line-height: 1.4; }
+.tags { display: flex; gap: 7px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
+.tag { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 99px; text-transform: uppercase; letter-spacing: 0.4px; }
+.tag.basico { background: #dcfce7; color: #15803d; }
+.tag.inter { background: #fef3c7; color: #b45309; }
+.tag.avanc { background: #fee2e2; color: #b91c1c; }
+.tag.info { background: #e0f2fe; color: #0369a1; }
+.week-desc { font-size: 13px; color: #64748b; margin-top: 10px; line-height: 1.55; }
+
+/* Article cards */
+.article { background: #f8fafc; border-radius: 10px; border: 1px solid var(--borda); padding: 16px 18px; margin-top: 13px; }
+.article h3 { font-size: 14px; font-weight: 600; color: #0f172a; line-height: 1.45; }
+.article-meta { display: flex; gap: 7px; margin-top: 7px; flex-wrap: wrap; align-items: center; }
+.article-body { font-size: 13px; color: #374151; line-height: 1.65; margin-top: 10px; }
+.article-actions { margin-top: 11px; display: flex; gap: 7px; flex-wrap: wrap; }
+.btn { padding: 5px 13px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; transition: opacity 0.15s; }
+.btn-primary { background: var(--azul-c); color: white; border-color: var(--azul-c); }
+.btn-outline { background: transparent; color: var(--azul-c); border-color: var(--azul-c); }
+.btn:hover { opacity: 0.82; }
+
+.loading { text-align: center; padding: 36px; color: var(--cinza); font-size: 13px; }
+.spinner { width: 28px; height: 28px; border: 3px solid #e2e8f0; border-top-color: var(--azul-c); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 10px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Roadmap */
+.roadmap-phase { margin-bottom: 18px; }
+.rp-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.rp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.rp-week { background: #f1f5f9; border-radius: 6px; padding: 6px 8px; font-size: 10px; color: var(--cinza); line-height: 1.3; border: 1.5px solid transparent; cursor: default; }
+.rp-week strong { display: block; margin-bottom: 2px; }
+.rp-week.current { border-color: var(--azul-c); color: var(--azul-c); background: #eff6ff; font-weight: 600; }
+.rp-week.done { background: #dcfce7; color: var(--verde); border-color: #bbf7d0; }
+.rp-week.b { border-left: 3px solid var(--verde); }
+.rp-week.i { border-left: 3px solid var(--laranja); }
+.rp-week.a { border-left: 3px solid var(--vermelho); }
+
+.footer-note { text-align: center; font-size: 11px; color: #94a3b8; margin-top: 8px; }
+
+.no-articles-msg { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 10px; padding: 16px 18px; margin-top: 13px; font-size: 13px; color: #9a3412; }
+
+/* Leitura */
+.article.lido { border-color: #bbf7d0; background: #f0fdf4; }
+.article.lido h3 { color: #15803d; }
+.btn-lido { background: #f0fdf4; color: #16a34a; border-color: #86efac; }
+.btn-lido:hover { background: #dcfce7; }
+.btn-nao-lido { background: #dcfce7; color: #15803d; border-color: #16a34a; font-weight: 700; }
+.leitura-summary {
+  background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px;
+  padding: 12px 16px; margin-bottom: 14px; display: flex; align-items: center;
+  justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13px;
+}
+.leitura-summary .ls-count { font-weight: 700; color: #0369a1; }
+.semana-concluida { background: #f0fdf4; border: 1px solid #86efac; border-radius: 10px; padding: 14px 18px; margin-bottom: 14px; font-size: 13px; color: #15803d; font-weight: 600; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>🦴 Joelho Academy</h1>
+    <div class="sub">R2 → R4 · Ortopedia do Joelho · 2–3h/semana</div>
+  </div>
+  <div class="badge-wk" id="badge-wk">—</div>
+</div>
+
+<div class="main">
+
+  <!-- Progresso -->
+  <div class="card">
+    <div class="section-label">Progresso do Programa</div>
+    <div class="prog-bar-bg"><div class="prog-bar-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="prog-meta"><span id="prog-txt">Calculando...</span><span id="phase-txt"></span></div>
+    <div class="phase-pills">
+      <span class="pill basico">🟢 Básico S1–S12</span>
+      <span class="pill inter">🟡 Intermediário S13–S28</span>
+      <span class="pill avanc">🔴 Avançado S29–S48</span>
+    </div>
+  </div>
+
+  <!-- Semana atual -->
+  <div class="card week-card">
+    <div id="week-header"><h2>Carregando...</h2></div>
+    <div id="articles-area"><div class="loading"><div class="spinner"></div>Gerando resumos em português, aguarde...</div></div>
+  </div>
+
+  <!-- Mapa curricular -->
+  <div class="card">
+    <div class="section-label">📚 Mapa Curricular — 48 Semanas</div>
+    <div id="roadmap"></div>
+  </div>
+
+  <div class="footer-note">Atualizado toda domingo · Fontes: PubMed, Cochrane, AAOS, ISAKOS, AJSM, KSSTA, OJSM</div>
+</div>
+
+<script>
+// ── CURRÍCULO ──────────────────────────────────────────────────────────────
+const START = new Date('2026-06-01');
+
+const C = [
+  {w:1, f:'b', t:'Anatomia óssea e superfícies articulares do joelho', d:'Estrutura óssea do fêmur distal, tíbia proximal e patela. Geometria das superfícies, planos de referência e nomenclatura anatômica essencial.'},
+  {w:2, f:'b', t:'Ligamentos do joelho: anatomia e função biomecânica', d:'LCA, LCP, LCM, LCL, canto posterolateral e posteromedial. Origens, inserções, feixes funcionais e papel estabilizador primário e secundário.'},
+  {w:3, f:'b', t:'Estruturas musculotendinosas e estabilizadores dinâmicos', d:'Quadríceps, isquiotibiais, poplíteo, gastrocnêmio. Mecanismo extensor, retináculo patelar, ângulo Q e função muscular integrada.'},
+  {w:4, f:'b', t:'Biomecânica e cinemática do joelho', d:'Eixos de movimento, centro instantâneo de rotação, rolamento e deslizamento, forças de reação articular e distribuição de cargas nos compartimentos.'},
+  {w:5, f:'b', t:'Exame físico: inspeção, palpação e amplitude de movimento', d:'Alinhamento em varo/valgo, atrofia, efusão, pontos de dor específicos e mensuração de ADM ativa e passiva.'},
+  {w:6, f:'b', t:'Testes especiais ligamentares: LCA, LCP e instabilidades', d:'Lachman, Gaveta anterior/posterior, Pivot shift, Dial test, varo/valgo stress. Sensibilidade, especificidade e interpretação clínica.'},
+  {w:7, f:'b', t:'Testes meniscais, patelares e outros testes especiais', d:'McMurray, Apley, Thessaly, Clarke, Apprehension test. Correlação clínica e limitações diagnósticas de cada teste.'},
+  {w:8, f:'b', t:'Diagnóstico por imagem: radiografia e ultrassonografia', d:'Incidências padrão (AP, perfil, axial, Rosenberg). Análise sistemática do RX. USG dinâmica para tendões, ligamentos e derrames.'},
+  {w:9, f:'b', t:'Ressonância magnética do joelho: interpretação sistematizada', d:'Sequências e planos, anatomia normal por RM, achados patológicos fundamentais. Abordagem sistematizada estrutura por estrutura.'},
+  {w:10, f:'b', t:'Classificações das lesões do joelho: as essenciais', d:'Outerbridge/ICRS para cartilagem, IKDC, Kellgren-Lawrence para OA, Lysholm, KOOS. Aplicação clínica e limitações.'},
+  {w:11, f:'b', t:'Anatomia artroscópica: portais e sistematização', d:'Portais anterolateral, anteromedial, suprapatelar. Sistematização da inspeção artroscópica, achados normais e orientação espacial.'},
+  {w:12, f:'b', t:'Revisão Fase 1: integração clínica e casos básicos', d:'Consolidação dos fundamentos anatômicos, semiológicos e de imagem através de casos clínicos progressivos integradores.'},
+  {w:13, f:'i', t:'LCA: epidemiologia, mecanismo de lesão e história natural', d:'Incidência, fatores de risco (sexo, esporte, anatomia), mecanismos de contato e sem contato. História natural sem tratamento cirúrgico e evidências.'},
+  {w:14, f:'i', t:'LCA: diagnóstico clínico, imagem e classificação', d:'Acurácia dos testes clínicos, protocolo de RM, lesões associadas (menisco, cartilagem, LCL) e staging para planejamento cirúrgico.'},
+  {w:15, f:'i', t:'LCA: tratamento conservador vs cirúrgico — evidências de nível I', d:'Critérios de seleção, indicações cirúrgicas absolutas e relativas. Ensaios KANON e MOON. Tomada de decisão baseada em evidências.'},
+  {w:16, f:'i', t:'Reconstrução do LCA: BTB — técnica, vantagens e resultados', d:'Bone-tendon-bone patelar: coleta, preparação dos túneis, fixação com parafuso de interferência e resultados a longo prazo.'},
+  {w:17, f:'i', t:'Reconstrução do LCA: isquiotibiais, duplo feixe e aloenxertos', d:'Semitendinoso e grácil, configurações de fixação, duplo feixe anatômico, aloenxertos: indicações, técnicas e comparação de resultados.'},
+  {w:18, f:'i', t:'Complicações e falhas na reconstrução do LCA', d:'Causas de re-ruptura, mal posicionamento de túneis, lesão do ciclope, artrofibrose, falha de enxerto. Diagnóstico e manejo de cada complicação.'},
+  {w:19, f:'i', t:'Retorno ao esporte após reconstrução do LCA', d:'Critérios funcionais e temporais (força, hop tests, LSI), psicologia do retorno, taxa de re-lesão e estratégias de prevenção secundária.'},
+  {w:20, f:'i', t:'Lesões do LCP: diagnóstico e tratamento', d:'Mecanismo, classificação por gravidade (I–III), diagnóstico diferencial. Tratamento conservador vs cirúrgico e técnicas de reconstrução.'},
+  {w:21, f:'i', t:'Lesões multiligamentares do joelho (luxação)', d:'Classificação de Schenck, avaliação vascular (artéria poplítea) e neurológica, timing cirúrgico, técnicas de reconstrução combinada.'},
+  {w:22, f:'i', t:'Patologia meniscal: tipos de lesão e classificação', d:'Lesões degenerativas vs traumáticas, morfologia (longitudinal, radial, ansa de balde, raiz), correlação RM-artroscopia e zonas vasculares.'},
+  {w:23, f:'i', t:'Meniscectomia parcial artroscópica: técnica e indicações', d:'Princípios de preservação meniscal, técnica artroscópica, margens de ressecção, resultados em curto e longo prazo e risco de OA.'},
+  {w:24, f:'i', t:'Reparo meniscal: técnicas, indicações e resultados', d:'All-inside, inside-out, outside-in. Critérios de reparabilidade, taxas de cicatrização por zona e técnica, proteção pós-operatória.'},
+  {w:25, f:'i', t:'Transplante meniscal: indicações, técnica e resultados', d:'Candidato ideal (meniscectomizado sintomático jovem), técnica bone-plug vs bridge-in-slot, resultados funcionais e sobrevida do enxerto.'},
+  {w:26, f:'i', t:'Síndrome femoropatelar: diagnóstico e tratamento baseado em evidências', d:'Fisiopatologia multifatorial, avaliação clínica e de imagem, algoritmo de tratamento conservador e cirúrgico com evidências.'},
+  {w:27, f:'i', t:'Instabilidade patelar e reconstrução do MPFL', d:'Fatores predisponentes, TT-TG, displasia troclear, técnica de reconstrução do MPFL, osteotomia da tuberosidade tibial — indicações e técnicas.'},
+  {w:28, f:'i', t:'Tendinopatias do joelho: patelar, quadricipital e apofisites', d:'Fisiopatologia, classificação de Blazina, tratamento conservador, PRP, cirurgia. Retorno ao esporte em atletas de alto rendimento.'},
+  {w:29, f:'a', t:'Lesões condrais e osteocondrais: fisiopatologia e classificação', d:'Biologia da cartilagem articular, incapacidade de regeneração, ICRS grading, lesões osteocondrais vs puramente condrais. Planejamento terapêutico.'},
+  {w:30, f:'a', t:'Técnicas de reparação condral: microfraturas e potencialização', d:'Princípio biológico das microfraturas, técnica artroscópica, potencialização com scaffold e PRP, resultados por tamanho e localização.'},
+  {w:31, f:'a', t:'Transplante osteocondral autólogo: OATS e mosaicoplastia', d:'Indicações por tamanho de lesão, sítio doador, técnica cirúrgica (plug único vs mosaico), integração biológica e resultados clínicos.'},
+  {w:32, f:'a', t:'Implante de condrócitos autólogos (ACI/MACI): geração 1ª a 3ª', d:'Evolução técnica, coleta e cultura de condrócitos, técnica de reimplante, resultados por geração, indicações e custo-efetividade.'},
+  {w:33, f:'a', t:'Osteoartrose do joelho: fisiopatologia, estadiamento e fenótipos', d:'Fisiopatologia inflamatória e mecânica, Kellgren-Lawrence, fenótipos clínicos (inflamatório, mecânico, metabólico) e implicações terapêuticas.'},
+  {w:34, f:'a', t:'Tratamento não cirúrgico da OA: corticoides, HA e PRP', d:'Evidências atuais sobre corticoides intra-articulares, viscosuplementação e PRP. Indicações por estágio, perfil de paciente e comparação head-to-head.'},
+  {w:35, f:'a', t:'Osteotomia tibial alta (HTO): indicações, técnica e resultados', d:'Opening vs closing wedge, planejamento por Miniaci, correção do eixo mecânico, manejo das estruturas, resultados e sobrevida.'},
+  {w:36, f:'a', t:'Osteotomia femoral distal e casos bicompartimentais', d:'Indicações no valgismo, técnica cirúrgica, combinação com procedimentos articulares, preservação articular e quando converter para ATJ.'},
+  {w:37, f:'a', t:'Artroplastia unicompartimental do joelho (UKA)', d:'Critérios Oxford de seleção, compartimento medial vs lateral, técnica convencional vs robótica, sobrevida e indicações de conversão para ATJ.'},
+  {w:38, f:'a', t:'Artroplastia total do joelho (ATJ): princípios e planejamento', d:'Indicações, planejamento pré-operatório digital, anatomia cirúrgica, balanceamento ligamentar, design e escolha dos componentes.'},
+  {w:39, f:'a', t:'ATJ: técnica cirúrgica, cortes e fixação dos componentes', d:'Sequência de cortes, técnica de balanceamento em flexão e extensão, cimentação vs press-fit, manejo da patela e fechamento por planos.'},
+  {w:40, f:'a', t:'ATJ: complicações, revisão e fracasso do implante', d:'Infecção periprotética (classificação de Tsukayama), instabilidade, desgaste, rigidez. Algoritmo de investigação e técnicas de revisão.'},
+  {w:41, f:'a', t:'Medicina regenerativa no joelho: evidências e perspectivas', d:'Estado atual do PRP (preparações e evidências), células-tronco mesenquimais, fatores de crescimento — o que tem evidência e o que ainda é experimental.'},
+  {w:42, f:'a', t:'Cirurgia robótica e navegada no joelho: vale o custo?', d:'Plataformas disponíveis (Mako, Rosa, Navio), curva de aprendizado, precisão vs resultados clínicos em RCTs, custo-efetividade e futuro.'},
+  {w:43, f:'a', t:'Joelho do atleta de alto rendimento: decisões de alta complexidade', d:'Timing cirúrgico em temporada, gestão multidisciplinar, comunicação com comissões técnicas, risco de re-lesão e contratos profissionais.'},
+  {w:44, f:'a', t:'Casos complexos: joelho com múltiplas patologias e cirurgias prévias', d:'Estratégia staged, abordagem de deformidades complexas, falhas de cirurgias anteriores, planejamento em joelhos com alta morbidade prévia.'},
+  {w:45, f:'a', t:'Grandes ensaios clínicos em joelho: leitura crítica', d:'MOON, KANON, METEOR, KAT, PIVOT, OAKS. Análise crítica de metodologia, ITT, NNT, nível de evidência e aplicabilidade clínica real.'},
+  {w:46, f:'a', t:'Metodologia em cirurgia do joelho: como ler e aplicar evidências', d:'P-value, intervalos de confiança, CONSORT, GRADE, RCT vs observacional. Ferramentas para avaliar qualidade e traduzir em prática clínica.'},
+  {w:47, f:'a', t:'Tendências e pesquisa em joelho: o que vem a seguir', d:'Bioimpressão de cartilagem, imunomodulação da OA, nanotecnologia em implantes, IA aplicada ao diagnóstico e planejamento cirúrgico.'},
+  {w:48, f:'a', t:'Simulação de casos R4: integração total do conhecimento', d:'Casos de alta complexidade cobrindo todo o espectro do joelho. Avaliação de raciocínio clínico-cirúrgico, tomada de decisão e preparo para a prova.'},
+];
+
+const FASE = {
+  b: { label:'Básico', cls:'basico', emoji:'🟢', color:'#16a34a' },
+  i: { label:'Intermediário', cls:'inter', emoji:'🟡', color:'#d97706' },
+  a: { label:'Avançado', cls:'avanc', emoji:'🔴', color:'#dc2626' },
+};
+
+function weekNum() {
+  const diff = Date.now() - START.getTime();
+  return Math.max(1, Math.min(48, Math.floor(diff / (7*24*3600*1000)) + 1));
+}
+
+const PRELOADED = {
+  week: 1,
+  articles: [
+    {"titulo":"Geometria do Platô Tibial e Sua Influência na Biomecânica da Articulação Tibiofemoral","titulo_original":"The Geometry of the Tibial Plateau and Its Influence on the Biomechanics of the Tibiofemoral Joint","autores":"Hashemi et al.","ano":2008,"revista":"Journal of Biomechanics","nivel":"basico","doi":null,"pubmed_id":"19047719","pubmed_url":"https://pubmed.ncbi.nlm.nih.gov/19047719/","pdf_url":"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2663332/pdf/","resumo":"Estudo morfométrico clássico que analisou a geometria do platô tibial em 45 tíbias cadavéricas e sua influência na biomecânica tibiofemoral. Os autores descreveram que a geometria tibial é explicada por três inclinações distintas (posterior medial, posterior lateral e coronal) e pela profundidade do côndilo medial. A plataforma tibial lateral é convexa, enquanto a medial é côncava — assimetria fundamental para a estabilidade articular. Diferenças significativas entre sexos foram identificadas: homens apresentam maior inclinação coronal, enquanto mulheres têm maior inclinação posterior medial e lateral. A profundidade do platô lateral e a inclinação tibial posterior mostraram correlação com o risco de lesão do LCA por aumentar a translação anterior espontânea da tíbia. Este trabalho fundacional estabelece a base morfométrica da articulação tibiofemoral, essencial para compreender por que variações anatômicas predispõem lesões ligamentares e para fundamentar o planejamento de reconstruções ligamentares, osteotomias e artroplastias."},
+    {"titulo":"Análise Morfológica da Inclinação Tibial em 720 Joelhos Adultos","titulo_original":"Morphological Analysis of the Tibial Slope in 720 Adult Knee Joints","autores":"Meier et al.","ano":2022,"revista":"Diagnostics (MDPI)","nivel":"inter","doi":"10.3390/diagnostics12061346","pubmed_id":"35741156","pubmed_url":"https://pubmed.ncbi.nlm.nih.gov/35741156/","pdf_url":"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9221785/pdf/","resumo":"Estudo morfométrico prospectivo de larga escala que analisou a inclinação tibial posterior (ITP) em 720 joelhos adultos por ressonância magnética, comparando dois métodos de medição validados: Hudek e Karimi. Os valores obtidos diferiram significativamente entre os métodos: Hudek resultou em 4,8° ± 3,5° (medial) e 5,2° ± 3,9° (lateral); Karimi em 2,6° ± 3,7° (medial) e 3,0° ± 4,0° (lateral), confirmando que o método de mensuração influencia diretamente os resultados. A inclinação do platô lateral foi significativamente maior que a medial. Diferenças de sexo confirmadas: mulheres com ITP superior aos homens. Este estudo estabelece valores normativos de referência em amostra robusta — habilidade fundamental ao interpretar imagens pré-operatórias e planejar reconstruções de LCA, osteotomias redutoras e artroplastias."},
+    {"titulo":"A Morfologia Patelar Está Associada à Morfologia da Tróclea Femoral","titulo_original":"Patellar shape is associated with femoral trochlear morphology in individuals with mature skeletal development","autores":"Qiu et al.","ano":2022,"revista":"BMC Musculoskeletal Disorders","nivel":"inter","doi":"10.1186/s12891-022-05000-w","pubmed_id":"35039027","pubmed_url":"https://pubmed.ncbi.nlm.nih.gov/35039027/","pdf_url":"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8764759/pdf/","resumo":"Estudo retrospectivo de coorte que analisou a correlação entre morfologia patelar e troclear em 183 sujeitos classificados por Wiberg (61 por tipo: I, II, III). Parâmetros trocleares avaliados por RM incluíram ângulo do sulco, inclinação troclear, comprimento e altura das facetas e profundidade do sulco. Os resultados demonstraram associação estatisticamente significativa entre tipo Wiberg e todos os parâmetros trocleares: patelas tipo III estavam associadas a trócleas mais rasas com maior ângulo do sulco, compatíveis com displasia troclear. A correlação confirma que patela e tróclea se desenvolvem morfologicamente de forma interdependente — conhecimento estratégico para o raciocínio sobre instabilidade patelar e reconstrução do MPFL."},
+    {"titulo":"Inclinação Tibial Posterior: Compreendendo a Morfologia Óssea para Proteger Enxertos dos Ligamentos Cruzados","titulo_original":"Posterior Tibial Slope: Understand Bony Morphology to Protect Knee Cruciate Ligament Grafts","autores":"Dean et al.","ano":2021,"revista":"Arthroscopy","nivel":"avanc","doi":"10.1016/j.arthro.2021.05.006","pubmed_id":"34225996","pubmed_url":"https://pubmed.ncbi.nlm.nih.gov/34225996/","pdf_url":null,"resumo":"Comentário editorial de alta relevância clínica publicado na Arthroscopy que consolida as evidências sobre a influência da inclinação tibial posterior (ITP) na biomecânica e sobrevida dos enxertos de LCA e LCP. Os autores revisam estudos demonstrando que ITP aumentada (>12°) eleva significativamente a tensão sobre o enxerto do LCA, aumentando o risco de falha por promover translação anterior espontânea da tíbia. O artigo apresenta o racional para mensuração sistemática da ITP no planejamento pré-operatório e defende que, em casos de ITP excessiva, a osteotomia redutora de slope deve ser considerada. Para o R2, este artigo estabelece o elo direto entre um parâmetro morfométrico básico e decisões cirúrgicas de alta complexidade."},
+    {"titulo":"Significado Clínico da Anatomia Femoral e Tibial para Lesão e Reconstrução do LCA","titulo_original":"The Clinical Significance of Femoral and Tibial Anatomy for Anterior Cruciate Ligament Injury and Reconstruction","autores":"Liang & Liew","ano":2025,"revista":"Current Molecular Imaging Reports","nivel":"avanc","doi":"10.2174/0115734056361050250605052447","pubmed_id":null,"pubmed_url":null,"pdf_url":"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12817178/pdf/","resumo":"Revisão narrativa abrangente de 2025 que sintetiza como parâmetros ósseos do fêmur e tíbia influenciam o risco de lesão do LCA e os resultados da reconstrução. Os autores revisaram: morfologia do entalhe intercondilar (notch width index, formato A/U/W), rácio do côndilo femoral lateral (LFCR), inclinação tibial posterior e profundidade do platô medial. O formato A do entalhe foi encontrado em 94% das rupturas do LCA. Mulheres apresentaram trifeta anatômica de risco: entalhe mais estreito, maior inclinação tibial e côndilo lateral mais profundo. A revisão integra dados de RM, TC e reconstrução 3D ao planejamento cirúrgico, demonstrando que o posicionamento dos túneis deve considerar variações anatômicas individuais."}
+  ]
+};
+
+function getCached(w) { try { return JSON.parse(localStorage.getItem('art_w'+w)||'null'); } catch { return null; } }
+function setCached(w, data) { try { localStorage.setItem('art_w'+w, JSON.stringify(data)); } catch {} }
+function getLidos(w) { try { return JSON.parse(localStorage.getItem('lidos_w'+w)||'[]'); } catch { return []; } }
+function toggleLido(w, idx) {
+  let lidos = getLidos(w);
+  if (lidos.includes(idx)) lidos = lidos.filter(i=>i!==idx); else lidos.push(idx);
+  try { localStorage.setItem('lidos_w'+w, JSON.stringify(lidos)); } catch {}
+  return lidos;
+}
+function renderLeituraStatus(wn, total) {
+  const lidos = getLidos(wn); const n = lidos.length;
+  const el = document.getElementById('leitura-summary'); if (!el) return;
+  if (n >= total && total > 0) {
+    el.innerHTML = `<div class="semana-concluida">🎉 Semana concluída! Você leu todos os ${total} artigos. Ótimo trabalho, Rigoberto!</div>`;
+  } else {
+    el.innerHTML = `<div class="leitura-summary"><span>📖 Progresso de leitura desta semana</span><span class="ls-count">${n} de ${total} artigos lidos</span></div>`;
+  }
+}
+function renderProgress(wn) {
+  const pct = Math.round((wn/48)*100);
+  document.getElementById('prog-fill').style.width = pct+'%';
+  document.getElementById('prog-txt').textContent = 'Semana '+wn+' de 48 ('+pct+'% concluído)';
+  const f = FASE[C[wn-1].f];
+  document.getElementById('phase-txt').textContent = 'Fase: '+f.emoji+' '+f.label;
+  const now = new Date();
+  document.getElementById('badge-wk').textContent = 'S'+wn+' · '+now.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'});
+}
+function renderWeekHeader(wd) {
+  const f = FASE[wd.f];
+  document.getElementById('week-header').innerHTML = `<h2>Semana ${wd.w}: ${wd.t}</h2><div class="tags" style="margin-top:8px"><span class="tag ${f.cls}">${f.emoji} ${f.label}</span><span class="tag info">📅 S${wd.w}/48</span><span class="tag info">⏱ 2–3 horas</span></div><p class="week-desc">${wd.d}</p>`;
+}
+function levelTag(nv) {
+  const map = {basico:'🟢 Básico',inter:'🟡 Intermediário',avanc:'🔴 Avançado'};
+  const cls = {basico:'basico',inter:'inter',avanc:'avanc'};
+  const n = (nv||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const key = ['basico','inter','avanc'].find(k=>n.includes(k)) || 'info';
+  return `<span class="tag ${cls[key]||'info'}">${map[key]||nv}</span>`;
+}
+function renderArticles(arts, wn) {
+  const el = document.getElementById('articles-area');
+  if (!arts || !arts.length) { el.innerHTML = `<div class="no-articles-msg">⚠️ Artigos ainda não carregados. Aguarde o próximo domingo.</div>`; return; }
+  const lidos = getLidos(wn);
+  el.innerHTML = `<div id="leitura-summary"></div>` + arts.map((a,idx) => {
+    const isLido = lidos.includes(idx);
+    return `<div class="article${isLido?' lido':''}" id="art-${idx}">
+      <h3>${a.titulo||a.titulo_original||'Sem título'}</h3>
+      <div class="article-meta">${levelTag(a.nivel||'')}${a.autores?`<span class="tag info">✍️ ${a.autores}</span>`:''}${a.ano?`<span class="tag info">📅 ${a.ano}</span>`:''}${a.revista?`<span class="tag info">📖 ${a.revista}</span>`:''}${isLido?`<span class="tag" style="background:#dcfce7;color:#15803d">✅ Lido</span>`:''}</div>
+      ${a.titulo_original&&a.titulo_original!==a.titulo?`<div style="font-size:11px;color:#94a3b8;margin-top:5px;font-style:italic">🇺🇸 ${a.titulo_original}</div>`:''}
+      <div class="article-body">${a.resumo||'Resumo não disponível.'}</div>
+      <div class="article-actions">
+        ${a.pdf_url?`<a href="${a.pdf_url}" class="btn btn-primary" target="_blank">📄 PDF</a>`:''}
+        ${a.pubmed_url?`<a href="${a.pubmed_url}" class="btn btn-outline" target="_blank">🔗 PubMed</a>`:''}
+        ${!a.pdf_url&&!a.pubmed_url&&a.doi?`<a href="https://doi.org/${a.doi}" class="btn btn-outline" target="_blank">🔗 Artigo</a>`:''}
+        <button class="btn ${isLido?'btn-nao-lido':'btn-lido'}" onclick="handleToggleLido(${wn},${idx},${arts.length})">${isLido?'↩ Marcar como não lido':'✅ Confirmar leitura'}</button>
+      </div></div>`;
+  }).join('');
+  renderLeituraStatus(wn, arts.length);
+}
+function handleToggleLido(wn, idx, total) {
+  toggleLido(wn, idx); const lidos = getLidos(wn); const card = document.getElementById('art-'+idx); const isLido = lidos.includes(idx);
+  if (isLido) { card.classList.add('lido'); card.querySelector('h3').style.color='#15803d'; } else { card.classList.remove('lido'); card.querySelector('h3').style.color=''; }
+  const metaDiv = card.querySelector('.article-meta'); const lidoBadge = metaDiv.querySelector('.lido-badge');
+  if (isLido&&!lidoBadge) { const s=document.createElement('span'); s.className='tag lido-badge'; s.style.cssText='background:#dcfce7;color:#15803d'; s.textContent='✅ Lido'; metaDiv.appendChild(s); } else if (!isLido&&lidoBadge) { lidoBadge.remove(); }
+  const btn = card.querySelector('.btn-lido,.btn-nao-lido');
+  if (isLido) { btn.className='btn btn-nao-lido'; btn.textContent='↩ Marcar como não lido'; } else { btn.className='btn btn-lido'; btn.textContent='✅ Confirmar leitura'; }
+  renderLeituraStatus(wn, total);
+}
+function renderRoadmap(wn) {
+  const phases = [{nome:'Fase 1 — Básico',key:'b',slice:[0,12]},{nome:'Fase 2 — Intermediário',key:'i',slice:[12,28]},{nome:'Fase 3 — Avançado',key:'a',slice:[28,48]}];
+  document.getElementById('roadmap').innerHTML = phases.map(p => {
+    const weeks = C.slice(...p.slice); const f = FASE[p.key];
+    return `<div class="roadmap-phase"><div class="rp-title" style="color:${f.color}">${f.emoji} ${p.nome}</div><div class="rp-grid">${weeks.map(w=>{const state=w.w<wn?'done':w.w===wn?'current':'';const txt=w.w<wn?'✓':'';const short=w.t.length>28?w.t.substring(0,28)+'…':w.t;return`<div class="rp-week ${p.key} ${state}" title="${w.t}"><strong>S${w.w} ${txt}</strong>${short}</div>`;}).join('')}</div></div>`;
+  }).join('');
+}
+async function generateViaAI(wd) {
+  const f = FASE[wd.f];
+  const prompt = `Você é especialista em ortopedia do joelho. Gere 4 artigos científicos REAIS sobre: "${wd.t}". Retorne APENAS JSON: {"artigos":[{"titulo":"PT-BR","titulo_original":"EN","autores":"Autor et al.","ano":2022,"revista":"Revista","nivel":"basico","doi":"10.xxx","pubmed_id":"12345","pubmed_url":"https://pubmed.ncbi.nlm.nih.gov/PMID/","pdf_url":null,"resumo":"160-200 palavras PT-BR"}]}`;
+  try { const r = await window.cowork.askClaude(prompt,[]); const m=r.match(/\{[\s\S]*\}/); if(!m) throw new Error('no json'); return JSON.parse(m[0]).artigos||[]; } catch(e) { return []; }
+}
+async function main() {
+  const wn = weekNum(); const wd = C[wn-1];
+  renderProgress(wn); renderWeekHeader(wd); renderRoadmap(wn);
+  let arts = null;
+  if (PRELOADED.week===wn && PRELOADED.articles && PRELOADED.articles.length) { arts=PRELOADED.articles; setCached(wn,arts); } else { arts=getCached(wn); }
+  if (arts && arts.length) { renderArticles(arts,wn); } else { const g=await generateViaAI(wd); if(g&&g.length){setCached(wn,g);renderArticles(g,wn);}else{renderArticles([],wn);} }
+}
+main();
+</script>
+</body>
+</html>
